@@ -184,6 +184,40 @@ button:focus-visible,a:focus-visible,.upload:focus-within {
   min-height: 170px;
 }
 
+.set-entry {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.set-entry .tile {
+  width: 100%;
+  flex: 1;
+}
+
+.delete-deck {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 12px;
+  color: #96958b;
+}
+
+.set-entry.has-delete .tile {
+  padding-bottom: 68px;
+}
+
+.delete-deck svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
+}
+
 .tile strong {
   font-size: 28px;
 }

@@ -1,23 +1,37 @@
 import { validateDeck, drawCard } from './cards.js';
+import { deckId, listSavedDecks, getSavedDeck, saveDeck, deleteSavedDeck } from './database.js';
 
 const app = document.querySelector('#app');
 const base = new URL('../../', import.meta.url);
 const dropOverlay = document.querySelector('#drop-overlay');
 const resetDialog = document.querySelector('#reset-dialog');
-resetDialog.addEventListener('click', (event) => {
-  if (event.target.closest('[data-reset-cancel]')) resetDialog.close();
-  if (!event.target.closest('[data-reset-confirm]')) return;
-  progress = { '5': [], '6': [] };
-  try { localStorage.removeItem(key); } catch { /* Session progress still resets. */ }
-  resetDialog.close();
-  choose();
-});
+function confirmAction(title, description, label) {
+  hideDropOverlay();
+  resetDialog.querySelector('h2').textContent = title;
+  resetDialog.querySelector('p').textContent = description;
+  resetDialog.querySelector('[data-reset-confirm]').textContent = label;
+  return new Promise((resolve) => {
+    let confirmed = false;
+    const click = (event) => {
+      if (event.target.closest('[data-reset-confirm]')) { confirmed = true; resetDialog.close(); }
+      else if (event.target.closest('[data-reset-cancel]')) resetDialog.close();
+    };
+    resetDialog.addEventListener('click', click);
+    resetDialog.addEventListener('close', () => {
+      resetDialog.removeEventListener('click', click);
+      resolve(confirmed);
+    }, { once: true });
+    resetDialog.showModal();
+  });
+}
 let gameMode = false, dragDepth = 0;
 function hideDropOverlay() {
   dragDepth = 0;
   dropOverlay.hidden = true;
 }
-let deck, key, progress, catalogue = [], catalogueError = '', storageWarning = '', uploadError = '', loading = false;
+let deck, key, progress, catalogue = [], catalogueError = '', storageWarning = '', uploadError = '', loading = true;
+let databaseWarning = '';
+const uploadedDecks = [];
 function screen(content, back) {
   app.innerHTML = render('header', { back }) + content + render('footer');
   app.querySelector('h1')?.setAttribute('tabindex', '-1');
@@ -32,8 +46,15 @@ function sets() {
   gameMode = true;
   const disabled = loading ? 'disabled' : '';
   screen(render('sets', {
-    sets: catalogue.map((item, index) => ({ ...item, index, disabled })),
-    catalogueError, uploadError, loading, disabled,
+    sets: [
+      ...catalogue.map((item, index) => ({ ...item, action: `set:${index}`, disabled })),
+      ...uploadedDecks.map((item, index) => ({
+        title: item.title, description: item.description,
+        amount_5: item.tasks_5.length, amount_6: item.tasks_6.length,
+        action: `uploaded:${index}`, deleteAction: `delete:${index}`, uploaded: true, disabled,
+      })),
+    ],
+    catalogueError, uploadError, databaseWarning, loading, disabled,
   }), 'home');
 }
 async function openDeck(value) {
@@ -104,15 +125,34 @@ function draw(type) {
 
 app.addEventListener('click', async (event) => {
   const target = event.target.closest('[data-action]');
-  if (!target || target.disabled) return;
+  if (!target || target.disabled || loading || resetDialog.open) return;
   event.preventDefault();
   const action = target.dataset.action;
   if (action === 'home') home();
   else if (action === 'sets') sets();
   else if (action === 'choose') choose();
   else if (action === 'reset') {
-    resetDialog.showModal();
+    if (await confirmAction('Начать набор заново?', 'Прогресс обеих колод сбросится. Все карточки снова будут доступны для игры.', 'Начать заново')) {
+      progress = { '5': [], '6': [] };
+      try { localStorage.removeItem(key); } catch { /* Session progress still resets. */ }
+      choose();
+    }
   } else if (action.startsWith('draw:')) draw(action.split(':')[1]);
+  else if (action.startsWith('delete:')) {
+    const index = Number(action.split(':')[1]);
+    const item = uploadedDecks[index];
+    if (!await confirmAction('Удалить колоду?', `«${item.title}» будет удалена из этого браузера. Исходный JSON-файл останется у вас.`, 'Удалить')) return;
+    loading = true; uploadError = ''; sets();
+    try { await deleteSavedDeck(deckId(item.title)); uploadedDecks.splice(index, 1); }
+    catch { uploadError = 'Не удалось удалить колоду. Попробуйте ещё раз.'; }
+    finally { loading = false; sets(); }
+  }
+  else if (action.startsWith('uploaded:')) {
+    loading = true; uploadError = ''; sets();
+    try { await openDeck(uploadedDecks[Number(action.split(':')[1])]); }
+    catch (error) { uploadError = error.message; }
+    finally { loading = false; if (uploadError) sets(); }
+  }
   else if (action.startsWith('set:')) {
     loading = true; uploadError = ''; sets();
     try {
@@ -125,18 +165,42 @@ app.addEventListener('click', async (event) => {
     finally { loading = false; if (uploadError) sets(); }
   }
 });
-async function uploadDeck(file) {
-  if (!file || loading) return;
+async function uploadDecks(files) {
+  const selected = Array.from(files);
+  if (!selected.length || loading) return;
   loading = true;
   uploadError = '';
+  sets();
+  const errors = [];
+  const accepted = [];
+  for (const file of selected) {
+    try {
+      if (!/\.json$/i.test(file.name)) throw new Error('Выберите JSON-файл колоды.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('Выберите JSON размером до 5 МБ.');
+      const value = validateDeck(JSON.parse(await file.text()));
+      const id = deckId(value.title);
+      const existing = await getSavedDeck(id);
+      if (existing && !await confirmAction('Перезаписать колоду?', `Колода «${value.title}» уже сохранена. Заменить её загруженной? Если содержимое изменилось, прогресс будет учитываться отдельно.`, 'Перезаписать')) continue;
+      await saveDeck(value, Boolean(existing));
+      const index = uploadedDecks.findIndex((item) => deckId(item.title) === id);
+      if (index < 0) uploadedDecks.push(value);
+      else uploadedDecks[index] = value;
+      accepted.push(value);
+    } catch (error) {
+      errors.push(`${file.name}: ${error instanceof SyntaxError ? 'Файл не является корректным JSON.' : error.name === 'ConstraintError' ? 'Колода уже сохранена в другой вкладке. Загрузите файл ещё раз для перезаписи.' : error.name === 'QuotaExceededError' ? 'Недостаточно места в браузере для сохранения колоды.' : error.message}`);
+    }
+  }
   try {
-    if (file.size > 5 * 1024 * 1024) throw new Error('Выберите JSON размером до 5 МБ.');
-    await openDeck(JSON.parse(await file.text()));
-  } catch (error) { uploadError = error instanceof SyntaxError ? 'Файл не является корректным JSON.' : error.message; }
-  finally { loading = false; if (uploadError) sets(); }
+    if (selected.length === 1 && accepted.length) await openDeck(accepted[0]);
+  } catch (error) { errors.push(error.message); }
+  finally {
+    loading = false;
+    uploadError = errors.join(' ');
+    if (selected.length !== 1 || uploadError || !accepted.length) sets();
+  }
 }
 app.addEventListener('change', async (event) => {
-  if (event.target.id === 'upload') await uploadDeck(event.target.files[0]);
+  if (event.target.id === 'upload') await uploadDecks(event.target.files);
 });
 function isFileDrag(event) {
   return Array.from(event.dataTransfer?.types || []).includes('Files');
@@ -145,12 +209,12 @@ window.addEventListener('dragenter', (event) => {
   if (!gameMode || !isFileDrag(event)) return;
   event.preventDefault();
   dragDepth++;
-  if (!loading) dropOverlay.hidden = false;
+  if (!loading && !resetDialog.open) dropOverlay.hidden = false;
 });
 window.addEventListener('dragover', (event) => {
   if (!gameMode || !isFileDrag(event)) return;
   event.preventDefault();
-  event.dataTransfer.dropEffect = loading ? 'none' : 'copy';
+  event.dataTransfer.dropEffect = loading || resetDialog.open ? 'none' : 'copy';
 });
 window.addEventListener('dragleave', (event) => {
   if (dragDepth > 0 && --dragDepth === 0) hideDropOverlay();
@@ -161,16 +225,20 @@ window.addEventListener('drop', async (event) => {
   hideDropOverlay();
   if (loading) return;
   const files = Array.from(event.dataTransfer.files);
-  if (files.length !== 1 || !/\.json$/i.test(files[0].name)) {
-    uploadError = 'Перетащите один JSON-файл колоды.';
-    sets();
-    return;
-  }
-  await uploadDeck(files[0]);
+  if (resetDialog.open) return;
+  await uploadDecks(files);
 });
 window.addEventListener('dragend', hideDropOverlay);
 window.addEventListener('blur', hideDropOverlay);
 home();
+try {
+  for (const record of await listSavedDecks()) {
+    try { uploadedDecks.push(validateDeck(record.deck)); }
+    catch { databaseWarning = 'Некоторые сохранённые колоды повреждены и не показаны.'; }
+  }
+} catch { databaseWarning = 'Хранилище колод недоступно. Встроенные наборы доступны, но сохранить загруженные колоды не получится.'; }
+loading = false;
+if (document.querySelector('#upload')) sets();
 try {
   const response = await fetch(new URL('tasks/index.json', base));
   if (!response.ok) throw new Error();

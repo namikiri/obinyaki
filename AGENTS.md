@@ -22,6 +22,7 @@ Both server modes use the same default port. Stop the relevant server before sta
 ## Source layout
 
 - `src/js/main.js`: screens, events, deck loading, drawing and browser persistence.
+- `src/js/database.js`: IndexedDB deck storage and MD5 identifiers from exact UTF-8 deck titles; explicitly assembled into `dist/main.js`.
 - `src/js/cards.js`: deck validation and random drawing without replacement.
 - `src/templates/index.html`: authoritative document template.
 - `src/templates/header.html`, `footer.html`: shared shell.
@@ -52,7 +53,7 @@ Use the existing dark theme with orange accents. Support mobile and desktop Chro
 
 Cards 1–5 show a topic and all five tasks with die icons. Cards 6 show the action title, its description and all task strings. Keep Back on the left and Next on the right. Draw randomly from unseen cards independently in both piles; do not reintroduce sequential selection or repeat cards before a reset. The counter describes the number of cards shown in that pile, not the card's original array index.
 
-Progress is stored in localStorage using a hash of the entire deck JSON. Changing content, order or metadata changes the progress key. Warn about this when revising an existing playable deck. Uploaded JSON stays in the browser. If storage is unavailable, drawing should still work within the session.
+Progress is stored in localStorage using a hash of the entire deck JSON. Changing content, order or metadata changes the progress key. Warn about this when revising an existing playable deck. Uploaded JSON stays in the browser and is saved in IndexedDB. Imported decks use MD5 of their exact title as the storage ID; overwrites and deletion require the shared HTML confirmation dialog. Deck contents never go into localStorage. If storage is unavailable, drawing should still work within the session.
 
 ## Generating or revising a deck
 

@@ -12,15 +12,18 @@ export async function build() {
   const functions = [];
   const resetIcon = await readFile(path('src/assets/refresh-cw.svg'), 'utf8');
   const uploadIcon = await readFile(path('src/assets/file-plus.svg'), 'utf8');
+  const deleteIcon = await readFile(path('src/assets/trash-2.svg'), 'utf8');
   for (const filename of names) {
     const source = (await readFile(path(`src/templates/${filename}`), 'utf8'))
       .replace('{{{resetIcon}}}', resetIcon)
-      .replace('{{{uploadIcon}}}', uploadIcon);
+      .replace('{{{uploadIcon}}}', uploadIcon)
+      .replace('{{{deleteIcon}}}', deleteIcon);
     functions.push(`${JSON.stringify(filename.slice(0, -5))}: ${compileTemplate(source, filename)}`);
   }
   const escape = `const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));`;
   const renderer = `${escape}\nconst templates = {\n${functions.join(',\n')}\n};\nconst render = (name, values) => templates[name](values);\n`;
   const cards = (await readFile(path('src/js/cards.js'), 'utf8')).replace(/^export /gm, '');
+  const database = (await readFile(path('src/js/database.js'), 'utf8')).replace(/^export /gm, '');
   const main = (await readFile(path('src/js/main.js'), 'utf8'))
     .replace(/^import .*;\n/gm, '')
     .replace("new URL('../../', import.meta.url)", "new URL('./', import.meta.url)");
@@ -28,7 +31,7 @@ export async function build() {
   await rm(path('dist/'), { recursive: true, force: true });
   await mkdir(path('dist/tasks/cards/'), { recursive: true });
   await writeFile(path('dist/index.html'), html);
-  await writeFile(path('dist/main.js'), renderer + '\n' + cards + '\n' + main);
+  await writeFile(path('dist/main.js'), renderer + '\n' + cards + '\n' + database + '\n' + main);
   await cp(path('src/style.css'), path('dist/style.css'));
   await writeFile(path('dist/tasks/index.json'), JSON.stringify(index));
   for (const [filename, deck] of decks) await writeFile(path(`dist/tasks/cards/${filename}`), JSON.stringify(deck));
