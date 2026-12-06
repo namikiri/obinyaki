@@ -34,10 +34,43 @@ let databaseWarning = '';
 const uploadedDecks = [];
 const deckScreens = new Map();
 let deckReference = '', backAction = '', booting = true, restoring = false, routeVersion = 0;
+let pendingRoute = null;
+function routeTrail(route) {
+  const match = /^#deck\/(saved|builtin)\/([a-z0-9.]+)(?:\/(5|6)\/(\d+))?$/.exec(route);
+  if (!match) return ['#decks'];
+  const parent = `#deck/${match[1]}/${match[2]}`;
+  return match[3] ? ['#decks', parent, route] : ['#decks', parent];
+}
+function writeRoute(route, replace = false) {
+  const trail = routeTrail(route);
+  history[replace ? 'replaceState' : 'pushState']({ obinyakiDepth: trail.length - 1, obinyakiTrail: trail }, '', route);
+}
 function updateRoute(route) {
   if (booting || restoring || location.hash === route) return;
-  const depth = (history.state?.obinyakiDepth || 0) + 1;
-  history.pushState({ obinyakiDepth: depth }, '', route);
+  const trail = routeTrail(route);
+  const current = history.state?.obinyakiTrail || [location.hash];
+  const depth = current.length - 1;
+  const shared = trail.findIndex((part, index) => part !== current[index]);
+  if (trail.length < current.length && shared === -1) {
+    history.go(trail.length - current.length);
+  } else if (trail.length === current.length && trail.slice(0, -1).every((part, index) => part === current[index])) {
+    // A different card occupies the same navigation level.
+    writeRoute(route, true);
+  } else if (current.every((part, index) => part === trail[index])) {
+    for (const part of trail.slice(current.length)) writeRoute(part);
+  } else if (depth > 0) {
+    pendingRoute = route;
+    history.go(-depth);
+  } else {
+    for (const part of trail.slice(1)) writeRoute(part);
+  }
+}
+function initializeRoute() {
+  const trail = routeTrail(location.hash);
+  const current = history.state?.obinyakiTrail;
+  if (current?.length === trail.length && current.every((part, index) => part === trail[index]) && location.hash === trail.at(-1)) return;
+  writeRoute('#decks', true);
+  for (const route of trail.slice(1)) writeRoute(route);
 }
 
 function screen(content, back, route) {
@@ -47,7 +80,7 @@ function screen(content, back, route) {
   app.querySelector('h1')?.setAttribute('tabindex', '-1');
   app.querySelector('h1')?.focus();
 }
-function decks() {
+function decks(navigate = true) {
   gameMode = true;
   const disabled = loading ? 'disabled' : '';
   screen(render('decks', {
@@ -60,7 +93,7 @@ function decks() {
       })),
     ],
     catalogueError, uploadError, databaseWarning, loading, disabled,
-  }), '', '#decks');
+  }), '', navigate ? '#decks' : null);
 }
 async function openDeck(value, reference = `saved/${deckId(value.title)}`, expectedRoute = null) {
   const validated = validateDeck(value);
@@ -185,7 +218,7 @@ app.addEventListener('click', async (event) => {
       if (!/^[a-z0-9]+\.json$/.test(item.filename)) throw new Error('Некорректное имя файла набора.');
       const response = await fetch(new URL(`tasks/cards/${item.filename}`, base));
       if (!response.ok) throw new Error('Не удалось загрузить набор. Попробуйте ещё раз.');
-      await openDeck(await response.json(), `builtin/${item.filename}`);
+      await openDeck(await response.json(), `builtin/${item.filename.slice(0, -5)}`);
     } catch (error) { uploadError = error.message; decks(); }
     finally { loading = false; if (uploadError) decks(); }
   }
@@ -196,7 +229,7 @@ async function uploadDecks(files) {
   const uploadVersion = routeVersion;
   loading = true;
   uploadError = '';
-  decks();
+  decks(false);
   const errors = [];
   const accepted = [];
   for (const file of selected) {
@@ -283,8 +316,8 @@ async function restoreRoute() {
       let value;
       if (match[1] === 'saved') value = (await getSavedDeck(match[2]))?.deck;
       else {
-        if (!/^[a-z0-9]+\.json$/.test(match[2])) throw new Error();
-        const response = await fetch(new URL(`tasks/cards/${match[2]}`, base));
+        if (!/^[a-z0-9]+$/.test(match[2])) throw new Error();
+        const response = await fetch(new URL(`tasks/cards/${match[2]}.json`, base));
         if (!response.ok) throw new Error();
         value = await response.json();
       }
@@ -304,7 +337,14 @@ async function restoreRoute() {
     if (version === routeVersion) { loading = false; restoring = false; }
   }
 }
-window.addEventListener('popstate', restoreRoute);
+window.addEventListener('popstate', () => {
+  if (pendingRoute) {
+    const route = pendingRoute;
+    pendingRoute = null;
+    updateRoute(route);
+  }
+  restoreRoute();
+});
 window.addEventListener('hashchange', () => {
   if (!restoring) restoreRoute();
 });
@@ -327,5 +367,5 @@ if (document.querySelector('#upload')) decks();
 
 loading = false;
 booting = false;
-if (!location.hash) history.replaceState({ obinyakiDepth: 0 }, '', '#decks');
+initializeRoute();
 await restoreRoute();

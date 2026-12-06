@@ -49,7 +49,7 @@ The build concatenates known JS modules and removes their imports/exports; it is
 
 ## UI and state
 
-Screen navigation uses hash URLs and the browser History API. Restoring a card from history must render that card without drawing again or changing progress. The deck catalogue is the start screen and logo destination; the mode chooser is currently unused. Keep the header Back control visible but disabled on the catalogue screen.
+Screen navigation uses hash URLs and the browser History API. History follows navigation levels: catalogue → card type → card. Next card replaces the current card history entry; Back returns to the parent level. Restoring a card from history must render that card without drawing again or changing progress. The deck catalogue is the start screen and logo destination; the mode chooser is currently unused. Keep the header Back control visible but disabled on the catalogue screen.
 
 Use the existing dark theme with orange accents. Support mobile and desktop Chrome and Firefox. Preserve hover, keyboard focus, readable wrapping and large navigation buttons. CSS pseudo-classes must not contain spaces after the colon (for example `button:hover:not(:disabled)`).
 
