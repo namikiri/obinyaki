@@ -2,8 +2,8 @@
   <p class="eyebrow">Начало игры</p>
   <h1>Выбери набор</h1>
   <p>Готовая колода или собственные задания из файла.</p>
-  <div class="sets">
-    {{#each sets}}
+  <div class="decks">
+    {{#each decks}}
     <div class="set-entry{{#if uploaded}} has-delete{{/if}}">
     <button data-action="{{action}}" class="tile" {{disabled}}>
       <strong>{{title}}</strong>

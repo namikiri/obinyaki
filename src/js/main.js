@@ -32,21 +32,26 @@ function hideDropOverlay() {
 let deck, key, progress, catalogue = [], catalogueError = '', storageWarning = '', uploadError = '', loading = true;
 let databaseWarning = '';
 const uploadedDecks = [];
-function screen(content, back) {
-  app.innerHTML = render('header', { back }) + content + render('footer');
+const deckScreens = new Map();
+let deckReference = '', backAction = '', booting = true, restoring = false, routeVersion = 0;
+function updateRoute(route) {
+  if (booting || restoring || location.hash === route) return;
+  const depth = (history.state?.obinyakiDepth || 0) + 1;
+  history.pushState({ obinyakiDepth: depth }, '', route);
+}
+
+function screen(content, back, route) {
+  if (route) updateRoute(route);
+  backAction = back || '';
+  app.innerHTML = render('header', { backDisabled: back ? '' : 'disabled' }) + content + render('footer');
   app.querySelector('h1')?.setAttribute('tabindex', '-1');
   app.querySelector('h1')?.focus();
 }
-function home() {
-  gameMode = false;
-  hideDropOverlay();
-  screen(render('home'));
-}
-function sets() {
+function decks() {
   gameMode = true;
   const disabled = loading ? 'disabled' : '';
-  screen(render('sets', {
-    sets: [
+  screen(render('decks', {
+    decks: [
       ...catalogue.map((item, index) => ({ ...item, action: `set:${index}`, disabled })),
       ...uploadedDecks.map((item, index) => ({
         title: item.title, description: item.description,
@@ -55,11 +60,14 @@ function sets() {
       })),
     ],
     catalogueError, uploadError, databaseWarning, loading, disabled,
-  }), 'home');
+  }), '', '#decks');
 }
-async function openDeck(value) {
-  deck = validateDeck(value);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(deck)));
+async function openDeck(value, reference = `saved/${deckId(value.title)}`, expectedRoute = null) {
+  const validated = validateDeck(value);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(validated)));
+  if (expectedRoute !== null && expectedRoute !== routeVersion) return false;
+  deck = validated;
+  deckReference = reference;
   key = 'obinyaki:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   progress = { '5': [], '6': [] };
   storageWarning = '';
@@ -70,8 +78,11 @@ async function openDeck(value) {
     }
   } catch { storageWarning = 'Прогресс сохраняется только до закрытия страницы: хранилище браузера недоступно.'; }
   choose();
+  return true;
 }
 function choose() {
+  gameMode = true;
+  deckScreens.set(deckReference, { deck, key, progress, storageWarning });
   const decks = ['5', '6'].map((type) => {
     const total = deck['tasks_' + type].length;
     const left = total - progress[type].length;
@@ -83,7 +94,7 @@ function choose() {
       disabled: left ? '' : 'disabled',
     };
   });
-  screen(render('choose', { title: deck.title, decks, warning: storageWarning }), 'sets');
+  screen(render('choose', { title: deck.title, decks, warning: storageWarning }), 'decks', `#deck/${deckReference}`);
 }
 function diceIcon(value) {
   const dots = {
@@ -102,7 +113,13 @@ function draw(type) {
   progress[type] = result.used;
   try { localStorage.setItem(key, JSON.stringify(progress)); }
   catch { storageWarning = 'Не удалось сохранить прогресс. Карточки не повторяются до закрытия страницы.'; }
-  const card = result.card;
+  deckScreens.set(deckReference, { deck, key, progress, storageWarning });
+  showCard(type, result.index);
+}
+function showCard(type, index) {
+  gameMode = true;
+  const card = deck['tasks_' + type][index];
+  const remaining = deck['tasks_' + type].length - progress[type].length;
   const title = type === '5'
     ? deck.topics.find((topic) => topic.id === Number(card.topic_id)).title
     : card.action;
@@ -110,26 +127,34 @@ function draw(type) {
     type, title,
     number: progress[type].length,
     total: deck['tasks_' + type].length,
-    remaining: result.remaining,
+    remaining,
     deckTitle: deck.title,
     warning: storageWarning,
-    disabled: result.remaining ? '' : 'disabled',
-    nextLabel: result.remaining ? 'Следующая карточка' : 'Карточки закончились',
+    disabled: remaining ? '' : 'disabled',
+    nextLabel: remaining ? 'Следующая карточка' : 'Карточки закончились',
     description: card.action_description,
     icon: diceIcon(6),
     tasks: type === '5'
       ? card.tasks.map((task, index) => ({ ...task, icon: diceIcon(index + 1) }))
       : card.tasks.map((text) => ({ text })),
-  }));
+  }), 'choose', `#deck/${deckReference}/${type}/${index}`);
 }
 
 app.addEventListener('click', async (event) => {
   const target = event.target.closest('[data-action]');
-  if (!target || target.disabled || loading || resetDialog.open) return;
+  if (!target) return;
   event.preventDefault();
+  if (target.disabled || loading || resetDialog.open) return;
   const action = target.dataset.action;
-  if (action === 'home') home();
-  else if (action === 'sets') sets();
+  if (action === 'back') {
+    if (!backAction) return;
+    if (history.state?.obinyakiDepth > 0) history.back();
+    else if (backAction === 'choose') choose();
+    else if (backAction === 'decks') decks();
+    else decks();
+  }
+  else if (action === 'home') decks();
+  else if (action === 'decks') decks();
   else if (action === 'choose') choose();
   else if (action === 'reset') {
     if (await confirmAction('Начать набор заново?', 'Прогресс обеих колод сбросится. Все карточки снова будут доступны для игры.', 'Начать заново')) {
@@ -142,35 +167,36 @@ app.addEventListener('click', async (event) => {
     const index = Number(action.split(':')[1]);
     const item = uploadedDecks[index];
     if (!await confirmAction('Удалить колоду?', `«${item.title}» будет удалена из этого браузера. Исходный JSON-файл останется у вас.`, 'Удалить')) return;
-    loading = true; uploadError = ''; sets();
-    try { await deleteSavedDeck(deckId(item.title)); uploadedDecks.splice(index, 1); }
+    loading = true; uploadError = ''; decks();
+    try { await deleteSavedDeck(deckId(item.title)); uploadedDecks.splice(index, 1); deckScreens.delete(`saved/${deckId(item.title)}`); }
     catch { uploadError = 'Не удалось удалить колоду. Попробуйте ещё раз.'; }
-    finally { loading = false; sets(); }
+    finally { loading = false; decks(); }
   }
   else if (action.startsWith('uploaded:')) {
-    loading = true; uploadError = ''; sets();
+    loading = true; uploadError = ''; decks();
     try { await openDeck(uploadedDecks[Number(action.split(':')[1])]); }
     catch (error) { uploadError = error.message; }
-    finally { loading = false; if (uploadError) sets(); }
+    finally { loading = false; if (uploadError) decks(); }
   }
   else if (action.startsWith('set:')) {
-    loading = true; uploadError = ''; sets();
+    loading = true; uploadError = ''; decks();
     try {
       const item = catalogue[Number(action.split(':')[1])];
       if (!/^[a-z0-9]+\.json$/.test(item.filename)) throw new Error('Некорректное имя файла набора.');
       const response = await fetch(new URL(`tasks/cards/${item.filename}`, base));
       if (!response.ok) throw new Error('Не удалось загрузить набор. Попробуйте ещё раз.');
-      await openDeck(await response.json());
-    } catch (error) { uploadError = error.message; sets(); }
-    finally { loading = false; if (uploadError) sets(); }
+      await openDeck(await response.json(), `builtin/${item.filename}`);
+    } catch (error) { uploadError = error.message; decks(); }
+    finally { loading = false; if (uploadError) decks(); }
   }
 });
 async function uploadDecks(files) {
   const selected = Array.from(files);
   if (!selected.length || loading) return;
+  const uploadVersion = routeVersion;
   loading = true;
   uploadError = '';
-  sets();
+  decks();
   const errors = [];
   const accepted = [];
   for (const file of selected) {
@@ -178,10 +204,13 @@ async function uploadDecks(files) {
       if (!/\.json$/i.test(file.name)) throw new Error('Выберите JSON-файл колоды.');
       if (file.size > 5 * 1024 * 1024) throw new Error('Выберите JSON размером до 5 МБ.');
       const value = validateDeck(JSON.parse(await file.text()));
+      if (uploadVersion !== routeVersion) return;
       const id = deckId(value.title);
       const existing = await getSavedDeck(id);
       if (existing && !await confirmAction('Перезаписать колоду?', `Колода «${value.title}» уже сохранена. Заменить её загруженной? Если содержимое изменилось, прогресс будет учитываться отдельно.`, 'Перезаписать')) continue;
+      if (uploadVersion !== routeVersion) return;
       await saveDeck(value, Boolean(existing));
+      deckScreens.delete(`saved/${id}`);
       const index = uploadedDecks.findIndex((item) => deckId(item.title) === id);
       if (index < 0) uploadedDecks.push(value);
       else uploadedDecks[index] = value;
@@ -190,13 +219,14 @@ async function uploadDecks(files) {
       errors.push(`${file.name}: ${error instanceof SyntaxError ? 'Файл не является корректным JSON.' : error.name === 'ConstraintError' ? 'Колода уже сохранена в другой вкладке. Загрузите файл ещё раз для перезаписи.' : error.name === 'QuotaExceededError' ? 'Недостаточно места в браузере для сохранения колоды.' : error.message}`);
     }
   }
+  if (uploadVersion !== routeVersion) return;
   try {
     if (selected.length === 1 && accepted.length) await openDeck(accepted[0]);
   } catch (error) { errors.push(error.message); }
   finally {
     loading = false;
     uploadError = errors.join(' ');
-    if (selected.length !== 1 || uploadError || !accepted.length) sets();
+    if (selected.length !== 1 || uploadError || !accepted.length) decks();
   }
 }
 app.addEventListener('change', async (event) => {
@@ -230,15 +260,62 @@ window.addEventListener('drop', async (event) => {
 });
 window.addEventListener('dragend', hideDropOverlay);
 window.addEventListener('blur', hideDropOverlay);
-home();
+async function restoreRoute() {
+  if (booting) return;
+  const version = ++routeVersion;
+  const route = location.hash;
+  restoring = true;
+  hideDropOverlay();
+  if (resetDialog.open) resetDialog.close();
+  try {
+    if (route === '#home' || !route) { decks(); history.replaceState({ obinyakiDepth: 0 }, '', '#decks'); return; }
+    if (route === '#decks') { decks(); return; }
+    const match = /^#deck\/(saved|builtin)\/([a-z0-9.]+)(?:\/(5|6)\/(\d+))?$/.exec(route);
+    if (!match) { decks(); history.replaceState({ obinyakiDepth: 0 }, '', '#decks'); return; }
+    const reference = `${match[1]}/${match[2]}`;
+    const cached = deckScreens.get(reference);
+    if (cached) {
+      ({ deck, key, progress, storageWarning } = cached);
+      deckReference = reference;
+      choose();
+    } else {
+      loading = true;
+      let value;
+      if (match[1] === 'saved') value = (await getSavedDeck(match[2]))?.deck;
+      else {
+        if (!/^[a-z0-9]+\.json$/.test(match[2])) throw new Error();
+        const response = await fetch(new URL(`tasks/cards/${match[2]}`, base));
+        if (!response.ok) throw new Error();
+        value = await response.json();
+      }
+      if (version !== routeVersion) return;
+      if (!value || !await openDeck(value, reference, version)) throw new Error();
+    }
+    if (version !== routeVersion) return;
+    const type = match[3], index = Number(match[4]);
+    if (type && progress[type].includes(index) && deck[`tasks_${type}`][index]) showCard(type, index);
+    else if (type) history.replaceState(history.state, '', `#deck/${reference}`);
+  } catch {
+    if (version !== routeVersion) return;
+    uploadError = 'Не удалось открыть колоду из истории. Выберите набор заново.';
+    decks();
+    history.replaceState(history.state, '', '#decks');
+  } finally {
+    if (version === routeVersion) { loading = false; restoring = false; }
+  }
+}
+window.addEventListener('popstate', restoreRoute);
+window.addEventListener('hashchange', () => {
+  if (!restoring) restoreRoute();
+});
+decks();
 try {
   for (const record of await listSavedDecks()) {
     try { uploadedDecks.push(validateDeck(record.deck)); }
     catch { databaseWarning = 'Некоторые сохранённые колоды повреждены и не показаны.'; }
   }
 } catch { databaseWarning = 'Хранилище колод недоступно. Встроенные наборы доступны, но сохранить загруженные колоды не получится.'; }
-loading = false;
-if (document.querySelector('#upload')) sets();
+if (document.querySelector('#upload')) decks();
 try {
   const response = await fetch(new URL('tasks/index.json', base));
   if (!response.ok) throw new Error();
@@ -246,4 +323,9 @@ try {
   if (!Array.isArray(value) || !value.every((item) => item && typeof item.title === 'string' && typeof item.description === 'string' && typeof item.filename === 'string' && Number.isInteger(item.amount_5) && item.amount_5 >= 0 && Number.isInteger(item.amount_6) && item.amount_6 >= 0)) throw new Error();
   catalogue = value;
 } catch { catalogueError = 'Не удалось получить список наборов. Можно загрузить свой JSON-файл.'; }
-if (document.querySelector('#upload')) sets();
+if (document.querySelector('#upload')) decks();
+
+loading = false;
+booting = false;
+if (!location.hash) history.replaceState({ obinyakiDepth: 0 }, '', '#decks');
+await restoreRoute();

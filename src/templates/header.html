@@ -1,4 +1,6 @@
 <header>
-  <a href="#" data-action="home" aria-label="Обиняки — начало"><img src="./assets/icons/icon.svg" width="56" height="56" alt=""></a>
-  {{#if back}}<button data-action="{{back}}" class="quiet">← Назад</button>{{/if}}
+  <button data-action="back" class="quiet header-back" aria-label="Назад" title="Назад" {{backDisabled}}>
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+  </button>
+  <a href="#decks" data-action="decks" aria-label="Обиняки — начало"><img src="./assets/icons/icon.svg" width="56" height="56" alt=""></a>
 </header>

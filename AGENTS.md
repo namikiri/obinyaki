@@ -26,7 +26,7 @@ Both server modes use the same default port. Stop the relevant server before sta
 - `src/js/cards.js`: deck validation and random drawing without replacement.
 - `src/templates/index.html`: authoritative document template.
 - `src/templates/header.html`, `footer.html`: shared shell.
-- `src/templates/home.html`, `sets.html`, `choose.html`: complete screens.
+- `src/templates/home.html`, `decks.html`, `choose.html`: complete screens.
 - `src/templates/card-5.html`, `card-6.html`: complete card screens, including navigation.
 - `src/templates/dice.html`: shared SVG die icon.
 - `src/style.css`: readable, multiline CSS.
@@ -48,6 +48,8 @@ Templates support escaped `{{name}}`, trusted raw `{{{name}}}`, `{{#if name}}…
 The build concatenates known JS modules and removes their imports/exports; it is not a general-purpose module bundler. When adding a module, explicitly update the assembly and verify the resulting `dist/main.js` rather than assuming arbitrary imports are bundled.
 
 ## UI and state
+
+Screen navigation uses hash URLs and the browser History API. Restoring a card from history must render that card without drawing again or changing progress. The deck catalogue is the start screen and logo destination; the mode chooser is currently unused. Keep the header Back control visible but disabled on the catalogue screen.
 
 Use the existing dark theme with orange accents. Support mobile and desktop Chrome and Firefox. Preserve hover, keyboard focus, readable wrapping and large navigation buttons. CSS pseudo-classes must not contain spaces after the colon (for example `button:hover:not(:disabled)`).
 
