@@ -14,6 +14,33 @@ body {
   margin: 0;
 }
 
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #171715ed;
+  pointer-events: none;
+}
+
+.drop-overlay[hidden] {
+  display: none;
+}
+
+.drop-overlay div {
+  width: min(100%, 640px);
+  padding: clamp(24px, 6vw, 64px);
+  border: 3px dashed #ff994b;
+  border-radius: 24px;
+  color: #ffad6e;
+  font-size: clamp(24px, 5vw, 40px);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 main {
   max-width: 900px;
   margin: auto;

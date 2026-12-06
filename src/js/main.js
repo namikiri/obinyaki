@@ -2,6 +2,12 @@ import { validateDeck, drawCard } from './cards.js';
 
 const app = document.querySelector('#app');
 const base = new URL('../../', import.meta.url);
+const dropOverlay = document.querySelector('#drop-overlay');
+let gameMode = false, dragDepth = 0;
+function hideDropOverlay() {
+  dragDepth = 0;
+  dropOverlay.hidden = true;
+}
 let deck, key, progress, catalogue = [], catalogueError = '', storageWarning = '', uploadError = '', loading = false;
 function screen(content, back) {
   app.innerHTML = render('header', { back }) + content + render('footer');
@@ -9,9 +15,12 @@ function screen(content, back) {
   app.querySelector('h1')?.focus();
 }
 function home() {
+  gameMode = false;
+  hideDropOverlay();
   screen(render('home'));
 }
 function sets() {
+  gameMode = true;
   const disabled = loading ? 'disabled' : '';
   screen(render('sets', {
     sets: catalogue.map((item, index) => ({ ...item, index, disabled })),
@@ -111,15 +120,51 @@ app.addEventListener('click', async (event) => {
     finally { loading = false; if (uploadError) sets(); }
   }
 });
-app.addEventListener('change', async (event) => {
-  if (event.target.id !== 'upload') return;
-  const file = event.target.files[0];
-  if (!file) return;
+async function uploadDeck(file) {
+  if (!file || loading) return;
+  loading = true;
+  uploadError = '';
   try {
     if (file.size > 5 * 1024 * 1024) throw new Error('Выберите JSON размером до 5 МБ.');
     await openDeck(JSON.parse(await file.text()));
-  } catch (error) { uploadError = error instanceof SyntaxError ? 'Файл не является корректным JSON.' : error.message; sets(); }
+  } catch (error) { uploadError = error instanceof SyntaxError ? 'Файл не является корректным JSON.' : error.message; }
+  finally { loading = false; if (uploadError) sets(); }
+}
+app.addEventListener('change', async (event) => {
+  if (event.target.id === 'upload') await uploadDeck(event.target.files[0]);
 });
+function isFileDrag(event) {
+  return Array.from(event.dataTransfer?.types || []).includes('Files');
+}
+window.addEventListener('dragenter', (event) => {
+  if (!gameMode || !isFileDrag(event)) return;
+  event.preventDefault();
+  dragDepth++;
+  if (!loading) dropOverlay.hidden = false;
+});
+window.addEventListener('dragover', (event) => {
+  if (!gameMode || !isFileDrag(event)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = loading ? 'none' : 'copy';
+});
+window.addEventListener('dragleave', (event) => {
+  if (dragDepth > 0 && --dragDepth === 0) hideDropOverlay();
+});
+window.addEventListener('drop', async (event) => {
+  if (!gameMode || !isFileDrag(event)) return;
+  event.preventDefault();
+  hideDropOverlay();
+  if (loading) return;
+  const files = Array.from(event.dataTransfer.files);
+  if (files.length !== 1 || !/\.json$/i.test(files[0].name)) {
+    uploadError = 'Перетащите один JSON-файл колоды.';
+    sets();
+    return;
+  }
+  await uploadDeck(files[0]);
+});
+window.addEventListener('dragend', hideDropOverlay);
+window.addEventListener('blur', hideDropOverlay);
 home();
 try {
   const response = await fetch(new URL('tasks/index.json', base));
