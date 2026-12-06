@@ -22,7 +22,7 @@ const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     // Serve only the application's public files, never repository metadata or tools.
-    if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/main.js' && pathname !== '/style.css' && !/^\/tasks\//.test(pathname) && !/^\/assets\/fonts\/[a-zA-Z0-9-]+\.otf$/.test(pathname)) {
+    if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/main.js' && pathname !== '/style.css' && pathname !== '/favicon.ico' && !/^\/assets\/icons\/[a-zA-Z0-9-]+\.(svg|png|ico)$/.test(pathname) && !/^\/tasks\//.test(pathname) && !/^\/assets\/fonts\/[a-zA-Z0-9-]+\.otf$/.test(pathname)) {
       res.writeHead(404); res.end('Not found'); return;
     }
     if (development && ['/', '/index.html'].includes(pathname)) await build();
