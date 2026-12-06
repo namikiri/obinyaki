@@ -33,6 +33,7 @@ export async function build() {
   await writeFile(path('dist/index.html'), html);
   await writeFile(path('dist/main.js'), renderer + '\n' + cards + '\n' + database + '\n' + main);
   await cp(path('src/style.css'), path('dist/style.css'));
+  await cp(path('src/assets/fonts/'), path('dist/assets/fonts/'), { recursive: true });
   await writeFile(path('dist/tasks/index.json'), JSON.stringify(index));
   for (const [filename, deck] of decks) await writeFile(path(`dist/tasks/cards/${filename}`), JSON.stringify(deck));
   console.log(`Собрано в ${fileURLToPath(path('dist/'))}: ${decks.size} наборов.`);

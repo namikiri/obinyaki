@@ -10,7 +10,7 @@ const development = !process.argv.includes('--dist');
 if (development) await build();
 const root = await realpath(resolve(project, 'dist'));
 const port = Number(process.env.PORT || 5173);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.otf': 'font/otf' };
 const allowed = (path) => path === root || path.startsWith(root + sep);
 
 const server = createServer(async (req, res) => {
@@ -22,7 +22,7 @@ const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     // Serve only the application's public files, never repository metadata or tools.
-    if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/main.js' && pathname !== '/style.css' && !/^\/tasks\//.test(pathname)) {
+    if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/main.js' && pathname !== '/style.css' && !/^\/tasks\//.test(pathname) && !/^\/assets\/fonts\/[a-zA-Z0-9-]+\.otf$/.test(pathname)) {
       res.writeHead(404); res.end('Not found'); return;
     }
     if (development && ['/', '/index.html'].includes(pathname)) await build();

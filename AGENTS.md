@@ -41,7 +41,7 @@ Both server modes use the same default port. Stop the relevant server before sta
 - `docs/DECK_PROMPT.md`: short user-facing prompt template for a new deck.
 - `skills/DECK_GENERATION.md`: authoritative deck content rules and JSON specification.
 
-Build output consists of `dist/index.html`, `dist/main.js`, `dist/style.css` and `dist/tasks/`. Do not edit generated files. The root `index.html` is not used by the build or server; edit `src/templates/index.html` instead.
+Build output consists of `dist/index.html`, `dist/main.js`, `dist/style.css`, `dist/assets/fonts/` and `dist/tasks/`. Do not edit generated files. The root `index.html` is not used by the build or server; edit `src/templates/index.html` instead.
 
 Templates support escaped `{{name}}`, trusted raw `{{{name}}}`, `{{#if name}}…{{/if}}` and `{{#each items}}…{{/each}}`. Compilation happens during the build; the browser receives ordinary rendering functions, without fetching or parsing templates. Pass user/deck text through escaped substitutions; reserve raw substitutions for trusted application markup such as SVG icons. Keep templates grouped by screen or card rather than splitting individual labels and buttons into files.
 

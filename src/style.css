@@ -1,6 +1,22 @@
+@font-face {
+  font-family: 'Kievit Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/KievitPro-Book.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Kievit Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/KievitPro-Bold.otf') format('opentype');
+}
+
 :root {
   color-scheme: dark;
-  font-family: system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family: 'Kievit Pro',system-ui,-apple-system,"Segoe UI",sans-serif;
   background: #171715;
   color: #f5f2e9;
   font-synthesis: none;
