@@ -1,0 +1,16 @@
+{
+  "name": "obinyaki",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node utils/server.js",
+    "build": "node scripts/build.js",
+    "preview": "node utils/server.js --dist",
+    "test": "node --test",
+    "gentasks": "node scripts/gentasks.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

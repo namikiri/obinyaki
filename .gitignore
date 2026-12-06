@@ -1,0 +1,11 @@
+node_modules/
+dist/
+research/
+.DS_Store
+
+# Keep only the public demonstration deck. Personal decks stay local.
+/tasks/cards/*
+!/tasks/cards/hookah.json
+
+# Generated catalogue may contain personal deck metadata.
+/tasks/index.json

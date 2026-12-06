@@ -1,0 +1,19 @@
+<section class="card-screen">
+  <p class="counter">Карточка {{number}} из {{total}} ({{remaining}} осталось)</p>
+  <article class="playing-card" aria-labelledby="card-topic">
+    <div class="card-inner">
+      <div class="card-heading"><h1 id="card-topic">{{title}}</h1></div>
+      <ol class="tasks">
+        {{#each tasks}}
+        <li>{{{icon}}}<h2>{{action}}</h2><p>{{task}}</p></li>
+        {{/each}}
+      </ol>
+      <div class="card-imprint"><span>{{deckTitle}}</span></div>
+    </div>
+  </article>
+  {{#if warning}}<p class="hint" role="status">{{warning}}</p>{{/if}}
+  <div class="card-actions">
+    <button data-action="choose">← Назад к колодам</button>
+    <button data-action="draw:{{type}}" class="primary" {{disabled}}>{{nextLabel}}</button>
+  </div>
+</section>

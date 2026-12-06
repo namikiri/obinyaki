@@ -1,0 +1,17 @@
+<section>
+  <p class="eyebrow">{{title}}</p>
+  <h1>Что выпало?</h1>
+  <p>Брось кубик на столе и выбери колоду.</p>
+  <div class="modes">
+    {{#each decks}}
+    <button data-action="draw:{{type}}" class="tile" {{disabled}}>
+      <strong>{{label}}</strong>
+      <span>{{description}}</span>
+      <small>{{remaining}}</small>
+    </button>
+    {{/each}}
+  </div>
+  {{#if warning}}<p role="status" class="hint">{{warning}}</p>{{/if}}
+  <button data-action="reset" class="quiet reset">Начать этот набор заново</button>
+  <p class="hint">Просмотренные карточки не повторяются, даже после обновления страницы.</p>
+</section>

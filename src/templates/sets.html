@@ -1,0 +1,21 @@
+<section>
+  <p class="eyebrow">Начало игры</p>
+  <h1>Выбери набор</h1>
+  <p>Готовая колода или собственные задания из файла.</p>
+  <div class="sets">
+    {{#each sets}}
+    <button data-action="set:{{index}}" class="tile" {{disabled}}>
+      <strong>{{title}}</strong>
+      <span>{{description}}</span>
+      <small>{{amount_5}} карточек 1–5 · {{amount_6}} карточек 6</small>
+    </button>
+    {{/each}}
+  </div>
+  {{#if catalogueError}}<p role="alert" class="error">{{catalogueError}}</p>{{/if}}
+  <label class="upload">Загрузить свой JSON
+    <input type="file" accept=".json,application/json" id="upload" {{disabled}}>
+  </label>
+  <p class="hint">Файл остаётся в этом браузере и никуда не отправляется.</p>
+  {{#if loading}}<p role="status">Открываем набор…</p>{{/if}}
+  {{#if uploadError}}<p class="error" role="alert">{{uploadError}}</p>{{/if}}
+</section>
