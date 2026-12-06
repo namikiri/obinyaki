@@ -15,6 +15,8 @@
 }
 
 :root {
+  --radius: 8px;
+  --radius-small: 4px;
   color-scheme: dark;
   font-family: 'Kievit Pro',system-ui,-apple-system,"Segoe UI",sans-serif;
   background: #171715;
@@ -35,7 +37,7 @@ body {
   max-height: calc(100svh - 32px);
   padding: clamp(24px, 5vw, 32px);
   border: 1px solid #ba743e;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: #23231f;
   color: #f5f2e9;
   box-shadow: 0 20px 60px #0008;
@@ -85,7 +87,7 @@ body {
   width: min(100%, 640px);
   padding: clamp(24px, 6vw, 64px);
   border: 3px dashed #ff994b;
-  border-radius: 24px;
+  border-radius: var(--radius);
   color: #ffad6e;
   font-size: clamp(24px, 5vw, 40px);
   font-weight: 700;
@@ -113,7 +115,7 @@ header {
 header a {
   display: block;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-small);
   text-decoration: none;
 }
 
@@ -185,7 +187,7 @@ p {
 button,.upload {
   font: inherit;
   border: 1px solid #49483f;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: #23231f;
   color: inherit;
   padding: 15px 20px;
@@ -223,6 +225,7 @@ button:focus-visible,a:focus-visible,.upload:focus-within {
 .set-entry .tile {
   width: 100%;
   flex: 1;
+  padding-bottom: 26px;
 }
 
 .delete-deck {
@@ -237,8 +240,27 @@ button:focus-visible,a:focus-visible,.upload:focus-within {
   color: #96958b;
 }
 
-.set-entry.has-delete .tile {
-  padding-bottom: 68px;
+.deck-count {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.deck-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+
+.has-delete .deck-status {
+  padding-right: 36px;
+}
+
+.deck-status svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  stroke-width: 1.5;
 }
 
 .delete-deck svg {
@@ -394,7 +416,7 @@ button span,button small {
   position: relative;
   padding: 13px;
   border: 1px solid #ba743e;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: #302a22;
   box-shadow: 0 20px 48px #0005,0 5px 0 #111,0 6px 0 #6c4a30;
   isolation: isolate;
@@ -403,7 +425,7 @@ button span,button small {
 .card-inner {
   overflow: hidden;
   border: 1px solid #ad794c;
-  border-radius: 12px;
+  border-radius: var(--radius-small);
   background: #23231f;
 }
 
@@ -538,7 +560,6 @@ button span,button small {
 @media(max-width: 550px) {
   .playing-card {
     padding: 9px;
-    border-radius: 18px;
   }
   .card-heading {
     padding: 23px 12px;

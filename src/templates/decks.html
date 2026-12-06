@@ -8,8 +8,9 @@
     <button data-action="{{action}}" class="tile" {{disabled}}>
       <strong>{{title}}</strong>
       <span>{{description}}</span>
-      <small>{{amount_5}} карточек 1–5 · {{amount_6}} карточек 6</small>
-      {{#if uploaded}}<small>Сохранено в браузере</small>{{/if}}
+      <small class="deck-count">{{amount_5}} обычных карт, {{amount_6}} особых карт</small>
+      {{#if uploaded}}<small class="deck-status">{{{fileIcon}}}<span>Сохранено в браузере</span></small>{{/if}}
+      {{#if builtin}}<small class="deck-status">{{{globeIcon}}}<span>Встроенная</span></small>{{/if}}
     </button>
     {{#if uploaded}}<button data-action="{{deleteAction}}" class="quiet delete-deck" aria-label="Удалить колоду «{{title}}»" title="Удалить колоду" {{disabled}}>{{{deleteIcon}}}</button>{{/if}}
     </div>

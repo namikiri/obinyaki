@@ -52,7 +52,7 @@ function decks() {
   const disabled = loading ? 'disabled' : '';
   screen(render('decks', {
     decks: [
-      ...catalogue.map((item, index) => ({ ...item, action: `set:${index}`, disabled })),
+      ...catalogue.map((item, index) => ({ ...item, action: `set:${index}`, builtin: true, disabled })),
       ...uploadedDecks.map((item, index) => ({
         title: item.title, description: item.description,
         amount_5: item.tasks_5.length, amount_6: item.tasks_6.length,

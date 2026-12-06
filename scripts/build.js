@@ -13,11 +13,15 @@ export async function build() {
   const resetIcon = await readFile(path('src/assets/refresh-cw.svg'), 'utf8');
   const uploadIcon = await readFile(path('src/assets/file-plus.svg'), 'utf8');
   const deleteIcon = await readFile(path('src/assets/trash-2.svg'), 'utf8');
+  const fileIcon = await readFile(path('src/assets/file-text.svg'), 'utf8');
+  const globeIcon = await readFile(path('src/assets/globe.svg'), 'utf8');
   for (const filename of names) {
     const source = (await readFile(path(`src/templates/${filename}`), 'utf8'))
       .replace('{{{resetIcon}}}', resetIcon)
       .replace('{{{uploadIcon}}}', uploadIcon)
-      .replace('{{{deleteIcon}}}', deleteIcon);
+      .replace('{{{deleteIcon}}}', deleteIcon)
+      .replace('{{{fileIcon}}}', fileIcon)
+      .replace('{{{globeIcon}}}', globeIcon);
     functions.push(`${JSON.stringify(filename.slice(0, -5))}: ${compileTemplate(source, filename)}`);
   }
   const escape = `const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));`;
