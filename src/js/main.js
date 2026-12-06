@@ -3,6 +3,15 @@ import { validateDeck, drawCard } from './cards.js';
 const app = document.querySelector('#app');
 const base = new URL('../../', import.meta.url);
 const dropOverlay = document.querySelector('#drop-overlay');
+const resetDialog = document.querySelector('#reset-dialog');
+resetDialog.addEventListener('click', (event) => {
+  if (event.target.closest('[data-reset-cancel]')) resetDialog.close();
+  if (!event.target.closest('[data-reset-confirm]')) return;
+  progress = { '5': [], '6': [] };
+  try { localStorage.removeItem(key); } catch { /* Session progress still resets. */ }
+  resetDialog.close();
+  choose();
+});
 let gameMode = false, dragDepth = 0;
 function hideDropOverlay() {
   dragDepth = 0;
@@ -102,11 +111,7 @@ app.addEventListener('click', async (event) => {
   else if (action === 'sets') sets();
   else if (action === 'choose') choose();
   else if (action === 'reset') {
-    if (confirm('Сбросить просмотренные карточки этого набора?')) {
-      progress = { '5': [], '6': [] };
-      try { localStorage.removeItem(key); } catch { /* Session progress still resets. */ }
-      choose();
-    }
+    resetDialog.showModal();
   } else if (action.startsWith('draw:')) draw(action.split(':')[1]);
   else if (action.startsWith('set:')) {
     loading = true; uploadError = ''; sets();

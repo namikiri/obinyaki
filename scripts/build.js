@@ -10,8 +10,12 @@ export async function build() {
   const { index, decks } = await generateTasks(root);
   const names = (await readdir(path('src/templates/'))).filter((name) => name.endsWith('.html') && name !== 'index.html').sort();
   const functions = [];
+  const resetIcon = await readFile(path('src/assets/refresh-cw.svg'), 'utf8');
+  const uploadIcon = await readFile(path('src/assets/file-plus.svg'), 'utf8');
   for (const filename of names) {
-    const source = await readFile(path(`src/templates/${filename}`), 'utf8');
+    const source = (await readFile(path(`src/templates/${filename}`), 'utf8'))
+      .replace('{{{resetIcon}}}', resetIcon)
+      .replace('{{{uploadIcon}}}', uploadIcon);
     functions.push(`${JSON.stringify(filename.slice(0, -5))}: ${compileTemplate(source, filename)}`);
   }
   const escape = `const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));`;

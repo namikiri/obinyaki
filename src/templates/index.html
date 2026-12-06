@@ -10,6 +10,14 @@
   <body>
     <main id="app">
     </main>
+    <dialog id="reset-dialog" class="confirm-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <h2 id="reset-title">Начать набор заново?</h2>
+      <p id="reset-description">Прогресс обеих колод сбросится. Все карточки снова будут доступны для игры.</p>
+      <div class="confirm-actions">
+        <button type="button" data-reset-cancel autofocus>Отмена</button>
+        <button type="button" data-reset-confirm class="primary">Начать заново</button>
+      </div>
+    </dialog>
     <div id="drop-overlay" class="drop-overlay" role="status" hidden>
       <div>Использовать пользовательскую колоду</div>
     </div>

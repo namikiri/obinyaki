@@ -14,6 +14,42 @@ body {
   margin: 0;
 }
 
+.confirm-dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100svh - 32px);
+  padding: clamp(24px, 5vw, 32px);
+  border: 1px solid #ba743e;
+  border-radius: 22px;
+  background: #23231f;
+  color: #f5f2e9;
+  box-shadow: 0 20px 60px #0008;
+}
+
+.confirm-dialog::backdrop {
+  background: #111c;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 26px;
+  line-height: 1.2;
+  color: #ffad6e;
+}
+
+.confirm-dialog p {
+  margin: 0 0 24px;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.confirm-actions button {
+  flex: 1 1 140px;
+}
+
 .drop-overlay {
   position: fixed;
   inset: 0;
@@ -186,12 +222,24 @@ button:focus-visible,a:focus-visible,.upload:focus-within {
 }
 
 .reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
   margin-top: 4px;
+}
+
+.reset svg,.upload svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke-width: 1.5;
 }
 
 .upload {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   position: relative;
 }
 

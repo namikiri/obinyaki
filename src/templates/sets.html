@@ -12,7 +12,7 @@
     {{/each}}
   </div>
   {{#if catalogueError}}<p role="alert" class="error">{{catalogueError}}</p>{{/if}}
-  <label class="upload">Загрузить свой JSON
+  <label class="upload">{{{uploadIcon}}}<span>Загрузить свой JSON</span>
     <input type="file" accept=".json,application/json" id="upload" {{disabled}}>
   </label>
   <p class="hint">Файл остаётся в этом браузере и никуда не отправляется.</p>
