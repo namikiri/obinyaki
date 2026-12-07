@@ -91,4 +91,4 @@ Do not print generated deck content while running checks. If a check fails, fix 
 
 ## Public repository and personal decks
 
-Only `tasks/cards/hookah.json` is a public demonstration deck. Other contents of `tasks/cards/`, the generated `tasks/index.json`, `dist/` and `research/` are ignored. Do not force-add personal decks or generated catalogues. Builds still discover all local decks, so a locally built `dist` may contain private content; do not treat it as a public demo build. To publish an additional deck, first obtain an explicit request to include that specific deck.
+The public built-in decks are `tasks/cards/hookah.json` (demonstration) and `tasks/cards/provodach.json` (radio community deck). Other contents of `tasks/cards/`, the generated `tasks/index.json`, `dist/` and `research/` are ignored. Do not force-add personal decks or generated catalogues. Builds still discover all local decks, so a locally built `dist` may contain private content; do not treat it as a public demo build. To publish an additional deck, first obtain an explicit request to include that specific deck.

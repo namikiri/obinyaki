@@ -3,9 +3,10 @@ dist/
 research/
 .DS_Store
 
-# Keep only the public demonstration deck. Personal decks stay local.
+# Keep the two explicitly published built-in decks. Personal decks stay local.
 /tasks/cards/*
 !/tasks/cards/hookah.json
+!/tasks/cards/provodach.json
 
 # Generated catalogue may contain personal deck metadata.
 /tasks/index.json
